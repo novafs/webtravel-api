@@ -1,0 +1,146 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  // output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Permissions {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  roles     Roles[]
+}
+
+model Roles {
+  id          Int           @id @default(autoincrement())
+  name        String        @unique
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime?
+  permissions Permissions[]
+  users       Users[]
+}
+
+model Users {
+  id           String         @id @default(uuid())
+  roleId       Int            @default(2)
+  name         String
+  email        String         @unique
+  phone        String
+  password     String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime?
+  role         Roles          @relation(fields: [roleId], references: [id])
+  transactions Transactions[]
+  reviews      Reviews[]
+}
+
+model Categories {
+  id        Int         @id @default(autoincrement())
+  name      String      @unique
+  imageUrl  String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime?
+  locations Locations[]
+}
+
+model Regions {
+  id        Int         @id @default(autoincrement())
+  name      String      @unique
+  createdAt DateTime    @default(now())
+  updatedAt DateTime?
+  locations Locations[]
+}
+
+model Locations {
+  id               Int                @id @default(autoincrement())
+  categoryId       Int
+  regionId         Int
+  title            String
+  imageUrl         String?
+  description      String?
+  officeHours      String?
+  phone            String?
+  address          String?
+  latitude         Float?
+  longitude        Float?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime?
+  category         Categories         @relation(fields: [categoryId], references: [id])
+  region           Regions            @relation(fields: [regionId], references: [id])
+  ticketCategories TicketCategories[]
+  reviews          Reviews[]
+}
+
+model TicketCategories {
+  id           Int            @id @default(autoincrement())
+  locationId   Int
+  name         String         @unique
+  description  String?
+  price        Float
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime?
+  location     Locations      @relation(fields: [locationId], references: [id])
+  transactions Transactions[]
+  tickets      Tickets[]
+}
+
+model Transactions {
+  id               String           @id @default(uuid())
+  userId           String
+  ticketCategoryId Int
+  code             String
+  externalId       String
+  validationToken  String
+  checkoutLink     String
+  paymentMethod    String
+  paymentStatus    String
+  quantity         Int
+  tax              Float
+  total            Float
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime?
+  reviewId         Int?
+  user             Users            @relation(fields: [userId], references: [id])
+  ticketCategory   TicketCategories @relation(fields: [ticketCategoryId], references: [id])
+  tickets          Tickets[]
+  review           Reviews?
+}
+
+model Tickets {
+  id               String           @id @default(uuid())
+  ticketCode       String           @unique
+  ticketCategoryId Int
+  transactionId    String
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime?
+  ticketCategory   TicketCategories @relation(fields: [ticketCategoryId], references: [id])
+  transaction      Transactions     @relation(fields: [transactionId], references: [id])
+}
+
+model Reviews {
+  id                Int          @id @default(autoincrement())
+  comment           String?
+  cleanlinessRate   Int
+  accuracyRate      Int
+  checkInRate       Int
+  communicationRate Int
+  locationRate      Int
+  economyRate       Int
+  averageRate       Float
+  userId            String
+  locationId        Int
+  transactionId     String       @unique
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime?
+  user              Users        @relation(fields: [userId], references: [id])
+  location          Locations    @relation(fields: [locationId], references: [id])
+  transaction       Transactions @relation(fields: [transactionId], references: [id])
+}
