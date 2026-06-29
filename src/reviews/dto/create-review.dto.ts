@@ -1,18 +1,39 @@
+import { IsInt, IsNumber, IsString, Max, Min } from 'class-validator';
+
 export class CreateReviewDto {
-    comment: string;
+  @IsInt()
+  locationId: number;
 
-    cleanlinessRate: number;
-    accuracyRate: number;
-    checkInRate: number;
-    communicationRate: number;
-    locationRate: number;
-    economyRate: number;
-    averageRate: number;
+  @IsNumber()
+  @Min(1)
+  @Max(5)
+  cleanlinessRate;
 
-    createdAt?: Date;
-    updatedAt?: Date;
+  @IsNumber()
+  @Min(1)
+  @Max(5)
+  accuracyRate;
 
-    userId: string;
-    locationId: number;
-    transactionId: string;
+  @IsNumber()
+  @Min(1)
+  @Max(5)
+  checkInRate;
+
+  @IsNumber()
+  @Min(1)
+  @Max(5)
+  communicationRate;
+
+  @IsNumber()
+  @Min(1)
+  @Max(5)
+  locationRate;
+
+  @IsNumber()
+  @Min(1)
+  @Max(5)
+  economyRate;
+
+  @IsString()
+  comment: string;
 }

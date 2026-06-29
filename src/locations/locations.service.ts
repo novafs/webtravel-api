@@ -5,21 +5,21 @@ import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()
 export class LocationsService {
-    constructor(private prisma: PrismaService) {}
-  
+  constructor(private prisma: PrismaService) {}
+
   create(createLocationDto: CreateLocationDto) {
     return this.prisma.locations.create({
       data: {
         title: createLocationDto.title,
 
         category: {
-          connect: { id: createLocationDto.categoryId }
+          connect: { id: createLocationDto.categoryId },
         },
 
         region: {
-          connect: { id: createLocationDto.regionId }
+          connect: { id: createLocationDto.regionId },
         },
-        
+
         imageUrl: createLocationDto.imageUrl,
         description: createLocationDto.description,
         officeHours: createLocationDto.officeHours,
@@ -27,8 +27,8 @@ export class LocationsService {
         address: createLocationDto.address,
         latitude: createLocationDto.latitude,
         longitude: createLocationDto.longitude,
-        createdAt: createLocationDto.createdAt
-      }
+        createdAt: createLocationDto.createdAt,
+      },
     });
   }
 
@@ -63,9 +63,20 @@ export class LocationsService {
             name: true,
           },
         },
+        ticketCategories: {
+          select: {
+            name: true,
+            price: true,
+          },
+        },
         reviews: {
           select: {
-            averageRate: true,
+            cleanlinessRate: true,
+            accuracyRate: true,
+            checkInRate: true,
+            communicationRate: true,
+            locationRate: true,
+            economyRate: true,
             comment: true,
           },
         },
@@ -79,14 +90,17 @@ export class LocationsService {
       data: {
         title: updateLocationDto.title,
 
-        
-        category: updateLocationDto.categoryId ? {
-          connect: { id: updateLocationDto.categoryId }
-        } : undefined,
-        
-        region: updateLocationDto.regionId ? {
-          connect: { id: updateLocationDto.regionId }
-        } : undefined,
+        category: updateLocationDto.categoryId
+          ? {
+              connect: { id: updateLocationDto.categoryId },
+            }
+          : undefined,
+
+        region: updateLocationDto.regionId
+          ? {
+              connect: { id: updateLocationDto.regionId },
+            }
+          : undefined,
 
         imageUrl: updateLocationDto.imageUrl,
         description: updateLocationDto.description,
@@ -96,13 +110,13 @@ export class LocationsService {
         latitude: updateLocationDto.latitude,
         longitude: updateLocationDto.longitude,
         updatedAt: new Date(),
-      }
+      },
     });
   }
 
   remove(id: number) {
     return this.prisma.locations.delete({
-      where: { id }
+      where: { id },
     });
   }
 
@@ -119,7 +133,7 @@ export class LocationsService {
           select: {
             name: true,
           },
-        }
+        },
       },
     });
   }

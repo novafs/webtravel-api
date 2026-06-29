@@ -1,39 +1,42 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Query,
+} from '@nestjs/common';
 import { TransactionsService } from './transactions.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
+import { Public } from 'src/auth/decorators/public.decorator';
+import { TransactionSuccessOrchestrator } from './orchestrators/transaction-success.orchestrator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { CurrentUserType } from '../auth/types/current-user.type';
 
 @Controller('transactions')
 export class TransactionsController {
-  constructor(private readonly transactionsService: TransactionsService) {}
+  constructor(
+    private readonly transactionsService: TransactionsService,
+    private transactionSuccessOrchestrator: TransactionSuccessOrchestrator,
+  ) {}
 
   @Post()
-  create(@Body() createTransactionDto: CreateTransactionDto) {
-    return this.transactionsService.create(createTransactionDto);
+  create(
+    @CurrentUser() user: CurrentUserType,
+    @Body()
+    dto: CreateTransactionDto,
+  ) {
+    return this.transactionsService.createTransaction(user.id, dto);
   }
 
-  @Get()
-  findAll() {
-    return this.transactionsService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.transactionsService.findOne(id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateTransactionDto: UpdateTransactionDto) {
-    return this.transactionsService.update(id, updateTransactionDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.transactionsService.remove(id);
-  }
-
-  @Get('user/:userId')
-  findUserTransactions(@Param('userId') userId: string) {
-    return this.transactionsService.findByUser(userId);
+  @Post(':id/callback')
+  paymentCallback(
+    @Param('id')
+    transactionId: string,
+  ) {
+    return this.transactionSuccessOrchestrator.execute(transactionId);
   }
 }

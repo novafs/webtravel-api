@@ -1,75 +1,47 @@
 import { Injectable } from '@nestjs/common';
-import { CreateTicketDto } from './dto/create-ticket.dto';
-import { UpdateTicketDto } from './dto/update-ticket.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { randomBytes, randomUUID } from 'crypto';
+import { TicketsRepository } from './repositories/tickets.repository';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class TicketsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private ticketsRepository: TicketsRepository,
+  ) {}
 
-  create(createTicketDto: CreateTicketDto) {
-    return this.prisma.tickets.create({
-      data: {
-        ticketCode: createTicketDto.ticketCode,
-        createdAt: createTicketDto.createdAt,
-        ticketCategory: {
-          connect: { id: createTicketDto.ticketCategoryId },
-        },
-        transaction: {
-          connect: { id: createTicketDto.transactionId },
-        },
-      },
-    });
+  private generateTicketCode() {
+    const random = randomBytes(4).toString('hex').toUpperCase();
+
+    const today = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+
+    return `TKT-${today}-${random}`;
   }
 
-  findAll() {
-    return this.prisma.tickets.findMany({
-      include: {
-        ticketCategory: {
-          select: {
-            name: true,
-            location: {
-              select: {
-                title: true,
-              },
-            },
-          },
-        },
-      },
-    });
-  }
+  async generateTickets(
+    tx: Prisma.TransactionClient,
 
-  findOne(id: string) {
-    return this.prisma.tickets.findUnique({
-      where: { id },
-      include: {
-        ticketCategory: {
-          select: {
-            name: true,
-            location: {
-              select: {
-                title: true,
-              },
-            },
-          },
-        },
-      },
-    });
-  }
+    transactionId: string,
 
-  update(id: string, updateTicketDto: UpdateTicketDto) {
-    return this.prisma.tickets.update({
-      where: { id },
-      data: {
-        ticketCode: updateTicketDto.ticketCode,
-        updatedAt: new Date(),
-      },
-    });
-  }
+    ticketCategoryId: number,
 
-  remove(id: string) {
-    return this.prisma.tickets.delete({
-      where: { id },
-    });
+    quantity: number,
+  ) {
+    const tickets: Prisma.TicketsCreateManyInput[] = [];
+
+    for (let i = 0; i < quantity; i++) {
+      tickets.push({
+        transactionId,
+
+        ticketCategoryId,
+
+        ticketCode: this.generateTicketCode(),
+      });
+    }
+
+    return this.ticketsRepository.createMany(tx, tickets);
+
+    // throw new Error('Ticket generation failed');
   }
 }

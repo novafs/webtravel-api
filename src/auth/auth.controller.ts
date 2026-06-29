@@ -4,11 +4,14 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from './guards/jws-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
+import type { CurrentUserType } from './types/current-user.type';
+import { Public } from './decorators/public.decorator';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Public()
   @Post('register')
   register(
     @Body()
@@ -17,6 +20,7 @@ export class AuthController {
     return this.authService.register(registerDto)
   }
 
+  @Public()
   @Post('login')
   login(
     @Body()
@@ -27,7 +31,8 @@ export class AuthController {
 
   @Get('/profile')
   @UseGuards(JwtAuthGuard)
-  getProfile(@CurrentUser() user) {
+  getProfile(@CurrentUser() 
+  user: CurrentUserType) {
     return user;
   }
 }

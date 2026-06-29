@@ -1,104 +1,51 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { ReviewsRepository } from './repositories/reviews.repository';
 
 @Injectable()
 export class ReviewsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private reviewsRepository: ReviewsRepository) {}
 
-  create(createReviewDto: CreateReviewDto) {
-    return this.prisma.reviews.create({
-      data: {
-        comment: createReviewDto.comment,
-        cleanlinessRate: createReviewDto.cleanlinessRate,
-        accuracyRate: createReviewDto.accuracyRate,
-        checkInRate: createReviewDto.checkInRate,
-        communicationRate: createReviewDto.communicationRate,
-        locationRate: createReviewDto.locationRate,
-        economyRate: createReviewDto.economyRate,
-        averageRate: createReviewDto.averageRate,
-        createdAt: createReviewDto.createdAt,
-        user: {
-          connect: { id: createReviewDto.userId }
-        },
-        location: {
-          connect: { id: createReviewDto.locationId }
-        },
-        transaction: {
-          connect: { id: createReviewDto.transactionId }
-        },
-      },
-    });
-  }
+  async createReview(userId: string, dto: CreateReviewDto) {
+    const transaction = await this.reviewsRepository.findReviewableTransaction(
+      userId,
+      dto.locationId,
+    );
 
-  findAll() {
-    return this.prisma.reviews.findMany({
-      include: {
-        user: {
-          select: {
-            name: true,
-          },
-        },
-        location: {
-          select: {
-            title: true,
-          },
-        },
-      },
-    });
-  }
+    if (!transaction) {
+      throw new ForbiddenException('No successful transaction');
+    }
 
-  findOne(id: number) {
-    return this.prisma.reviews.findUnique({
-      where: { id },
-      include: {
-        user: {
-          select: {
-            name: true,
-          },
-        },
-        location: {
-          select: {
-            title: true,
-          },
-        },
-      },
-    });
-  }
+    // const existingReview = await this.reviewsRepository.findExistingReview(
+    //   userId,
+    //   dto.locationId,
+    // );
 
-  update(id: number, updateReviewDto: UpdateReviewDto) {
-    return this.prisma.reviews.update({
-      where: { id },
-      data: {
-        comment: updateReviewDto.comment,
-        cleanlinessRate: updateReviewDto.cleanlinessRate,
-        accuracyRate: updateReviewDto.accuracyRate,
-        checkInRate: updateReviewDto.checkInRate,
-        communicationRate: updateReviewDto.communicationRate,
-        locationRate: updateReviewDto.locationRate,
-        economyRate: updateReviewDto.economyRate,
-        averageRate: updateReviewDto.averageRate,
-        updatedAt: new Date(),
-      },
-      include: {
-        user: {
-          select: {
-            name: true,
-          },
-        },
-        location: {
-          select: {
-            title: true,
-          },
-        },
-      },
-    });
-  }
+    // if (existingReview) {
+    //   throw new BadRequestException('Already reviewed');
+    // }
 
-  remove(id: number) {
-    return this.prisma.reviews.delete({
-      where: { id },
+    return this.reviewsRepository.create({
+      userId,
+
+      locationId: dto.locationId,
+
+      transactionId: transaction.id,
+
+      cleanlinessRate: dto.cleanlinessRate,
+      accuracyRate: dto.accuracyRate,
+      checkInRate: dto.checkInRate,
+      communicationRate: dto.communicationRate,
+      locationRate: dto.locationRate,
+      economyRate: dto.economyRate,
+
+      comment: dto.comment,
     });
   }
 }

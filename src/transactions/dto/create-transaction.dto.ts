@@ -1,16 +1,11 @@
-export class CreateTransactionDto {
-    code: string;
-    externalId: string;
-    validationToken: string;
-    checkoutLink: string;
-    paymentMethod: string;
-    paymentStatus: string;
-    quantity: number;
-    tax: number;
-    total: number;
-    createdAt?: Date;
-    updatedAt?: Date;
+import { paymentStatus } from "@prisma/client";
+import { IsInt, IsString, Min } from "class-validator";
 
-    userId: string;
+export class CreateTransactionDto {
+    @IsInt()
     ticketCategoryId: number;
+    
+    @IsInt()
+    @Min(1)
+    quantity: number;
 }

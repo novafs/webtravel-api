@@ -1,145 +1,86 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { TransactionsRepository } from './repositories/transactions.repository';
+import { randomBytes } from 'crypto';
+import { Prisma } from '@prisma/client';
+import { TicketsService } from 'src/tickets/tickets.service';
+import { CurrentUserType } from 'src/auth/types/current-user.type';
 
 @Injectable()
 export class TransactionsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private transactionsRepository: TransactionsRepository,
+    private ticketService: TicketsService,
+  ) {}
 
-  create(createTransactionDto: CreateTransactionDto) {
-    return this.prisma.transactions.create({
-      data: {
-        code: createTransactionDto.code,
-        externalId: createTransactionDto.externalId,
-        validationToken: createTransactionDto.validationToken,
-        checkoutLink: createTransactionDto.checkoutLink,
-        paymentMethod: createTransactionDto.paymentMethod,
-        paymentStatus: createTransactionDto.paymentStatus,
-        quantity: createTransactionDto.quantity,
-        tax: createTransactionDto.tax,
-        total: createTransactionDto.total,
-        createdAt: createTransactionDto.createdAt,
-        user: {
-          connect: { id: createTransactionDto.userId },
-        },
-        ticketCategory: {
-          connect: { id: createTransactionDto.ticketCategoryId },
-        },
-      },
-    });
+  private readonly TAX_RATE = 0.11;
+
+  private generateTransactionCode() {
+    const random = randomBytes(3).toString('hex').toUpperCase();
+
+    const today = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+
+    return `TRX-${today}-${random}`;
   }
 
-  findAll() {
-    return this.prisma.transactions.findMany({
-      include: {
-        user: {
-          select: {
-            name: true,
-            email: true,
-            phone: true,
-          },
-        },
-        ticketCategory: {
-          select: {
-            name: true,
-            location: {
-              select: {
-                title: true,
-              },
-            },
-          },
-        },
-        tickets: true,
-        review: true,
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+  private generateExpiredAt() {
+    const expiredAt = new Date();
+
+    expiredAt.setMinutes(expiredAt.getMinutes() + 30);
+
+    return expiredAt;
   }
 
-  findOne(id: string) {
-    return this.prisma.transactions.findUnique({
-      where: { id },
-      include: {
-        user: {
-          select: {
-            name: true,
-            email: true,
-            phone: true,
-          },
-        },
-        ticketCategory: {
-          select: {
-            name: true,
-            location: {
-              select: {
-                title: true,
-              },
-            },
-          },
-        },
-        tickets: true,
-        review: true,
+  async createTransaction(userId: string, dto: CreateTransactionDto) {
+    /*
+     * CATEGORY
+     */
+
+    const category = await this.prisma.ticketCategories.findUnique({
+      where: {
+        id: dto.ticketCategoryId,
       },
     });
-  }
 
-  update(id: string, updateTransactionDto: UpdateTransactionDto) {
-    return this.prisma.transactions.update({
-      where: { id },
-      data: {
-        code: updateTransactionDto.code,
-        externalId: updateTransactionDto.externalId,
-        validationToken: updateTransactionDto.validationToken,
-        checkoutLink: updateTransactionDto.checkoutLink,
-        paymentMethod: updateTransactionDto.paymentMethod,
-        paymentStatus: updateTransactionDto.paymentStatus,
-        quantity: updateTransactionDto.quantity,
-        tax: updateTransactionDto.tax,
-        total: updateTransactionDto.total,
-        updatedAt: new Date(),
-        user: {
-          connect: { id: updateTransactionDto.userId },
-        },
-        ticketCategory: {
-          connect: { id: updateTransactionDto.ticketCategoryId },
-        },
-      },
-    });
-  }
+    if (!category) {
+      throw new NotFoundException('Ticket category not found');
+    }
 
-  remove(id: string) {
-    return this.prisma.transactions.delete({
-      where: { id },
-    });
-  }
+    const subtotal = Number(category.price) * dto.quantity;
+    const tax = subtotal * this.TAX_RATE;
+    const total = subtotal + tax;
 
-  findByUser(userId: string) {
-    return this.prisma.transactions.findMany({
-      where: { userId },
-      include: {
-        user: {
-          select: {
-            name: true,
-            email: true,
-            phone: true,
-          },
-        },
-        ticketCategory: {
-          select: {
-            name: true,
-            location: {
-              select: {
-                title: true,
-              },
-            },
-          },
-        },
-        tickets: true,
-        review: true,
-      },
+    return this.transactionsRepository.create({
+      userId,
+
+      ticketCategoryId: dto.ticketCategoryId,
+
+      quantity: dto.quantity,
+
+      code: this.generateTransactionCode(),
+
+      externalId: crypto.randomUUID(),
+
+      checkoutLink: 'https://checkout.example.com/temp123',
+
+      paymentMethod: 'QRIS',
+
+      paymentStatus: 'PENDING',
+
+      validationToken: crypto.randomUUID(),
+
+      tax: new Prisma.Decimal(tax),
+
+      total: new Prisma.Decimal(total),
+
+      expiredAt: this.generateExpiredAt(),
     });
   }
 }

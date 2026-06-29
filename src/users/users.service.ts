@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -12,28 +16,28 @@ export class UsersService {
   async create(createUserDto: CreateUserDto) {
     try {
       return await this.prisma.users.create({
-      data: {
-        name: createUserDto.name,
-        email: createUserDto.email,
-        phone: createUserDto.phone,
-        password: createUserDto.password,
-        role: {
-          connect: { id: createUserDto.roleId? createUserDto.roleId : 2 },
-        },
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        createdAt: true,
-        role: {
-          select: {
-            name: true,
+        data: {
+          name: createUserDto.name,
+          email: createUserDto.email,
+          phone: createUserDto.phone,
+          password: createUserDto.password,
+          role: {
+            connect: { id: createUserDto.roleId ? createUserDto.roleId : 2 },
           },
         },
-      },
-    });
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          createdAt: true,
+          role: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2002') {
@@ -45,17 +49,15 @@ export class UsersService {
   }
 
   findAll(query: QueryUserDto) {
-    const {
-      page,
-      limit,
-      search,
-    } = query;
+    const { page, limit, search } = query;
     return this.prisma.users.findMany({
-      where: search ? {
-        email: {
-          contains: search,
-        },
-      } : undefined,
+      where: search
+        ? {
+            email: {
+              contains: search,
+            },
+          }
+        : undefined,
       take: limit,
       skip: (page ? page - 1 : 0) * (limit ? limit : 0),
 
@@ -122,7 +124,6 @@ export class UsersService {
                 title: true,
               },
             },
-            averageRate: true,
             comment: true,
             createdAt: true,
             updatedAt: true,
@@ -215,7 +216,6 @@ export class UsersService {
                 title: true,
               },
             },
-            averageRate: true,
             comment: true,
             createdAt: true,
             updatedAt: true,

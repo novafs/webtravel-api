@@ -29,10 +29,21 @@ export class AuthService {
           password: hashedPassword,
           roleId: 2, // Default roleId for new users
         },
-        include: {
-          role: true,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          createdAt: true,
+          role: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       });
+
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2002') {

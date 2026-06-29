@@ -1,11 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client-js"
-  // output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -16,7 +10,7 @@ model Permissions {
   id        Int      @id @default(autoincrement())
   name      String   @unique
   createdAt DateTime @default(now())
-  roles     Roles[]
+  roles     Roles[]  @relation("PermissionsToRoles")
 }
 
 model Roles {
@@ -24,22 +18,22 @@ model Roles {
   name        String        @unique
   createdAt   DateTime      @default(now())
   updatedAt   DateTime?
-  permissions Permissions[]
   users       Users[]
+  permissions Permissions[] @relation("PermissionsToRoles")
 }
 
 model Users {
   id           String         @id @default(uuid())
-  roleId       Int            @default(2)
   name         String
   email        String         @unique
-  phone        String
+  phone        String         @unique
   password     String
+  roleId       Int            @default(2)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime?
-  role         Roles          @relation(fields: [roleId], references: [id])
-  transactions Transactions[]
   reviews      Reviews[]
+  transactions Transactions[]
+  role         Roles          @relation(fields: [roleId], references: [id])
 }
 
 model Categories {
@@ -61,9 +55,7 @@ model Regions {
 
 model Locations {
   id               Int                @id @default(autoincrement())
-  categoryId       Int
-  regionId         Int
-  title            String
+  title            String             @unique
   imageUrl         String?
   description      String?
   officeHours      String?
@@ -71,54 +63,59 @@ model Locations {
   address          String?
   latitude         Float?
   longitude        Float?
+  categoryId       Int
+  regionId         Int
   createdAt        DateTime           @default(now())
   updatedAt        DateTime?
   category         Categories         @relation(fields: [categoryId], references: [id])
   region           Regions            @relation(fields: [regionId], references: [id])
-  ticketCategories TicketCategories[]
   reviews          Reviews[]
+  ticketCategories TicketCategories[]
 }
 
 model TicketCategories {
   id           Int            @id @default(autoincrement())
+  name         String
   locationId   Int
-  name         String         @unique
-  description  String?
-  price        Float
+  price        Decimal        @db.Decimal(10, 2)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime?
+  description  String?
   location     Locations      @relation(fields: [locationId], references: [id])
-  transactions Transactions[]
   tickets      Tickets[]
+  transactions Transactions[]
+
+  @@unique([locationId, name])
 }
 
 model Transactions {
   id               String           @id @default(uuid())
-  userId           String
-  ticketCategoryId Int
-  code             String
-  externalId       String
+  code             String           @unique
+  externalId       String?
   validationToken  String
   checkoutLink     String
   paymentMethod    String
-  paymentStatus    String
-  quantity         Int
-  tax              Float
-  total            Float
+  userId           String
+  total            Decimal          @db.Decimal(10, 2)
   createdAt        DateTime         @default(now())
   updatedAt        DateTime?
-  reviewId         Int?
-  user             Users            @relation(fields: [userId], references: [id])
-  ticketCategory   TicketCategories @relation(fields: [ticketCategoryId], references: [id])
-  tickets          Tickets[]
+  ticketCategoryId Int
+  quantity         Int
+  tax              Decimal          @db.Decimal(10, 2)
+  expiredAt        DateTime?
+  paidAt           DateTime?
+  paymentStatus    paymentStatus    @default(PENDING)
   review           Reviews?
+  tickets          Tickets[]
+  ticketCategory   TicketCategories @relation(fields: [ticketCategoryId], references: [id])
+  user             Users            @relation(fields: [userId], references: [id])
 }
 
 model Tickets {
   id               String           @id @default(uuid())
-  ticketCode       String           @unique
   ticketCategoryId Int
   transactionId    String
+  ticketCode       String           @unique
   createdAt        DateTime         @default(now())
   updatedAt        DateTime?
   ticketCategory   TicketCategories @relation(fields: [ticketCategoryId], references: [id])
@@ -128,19 +125,26 @@ model Tickets {
 model Reviews {
   id                Int          @id @default(autoincrement())
   comment           String?
-  cleanlinessRate   Int
-  accuracyRate      Int
-  checkInRate       Int
-  communicationRate Int
-  locationRate      Int
-  economyRate       Int
-  averageRate       Float
+  cleanlinessRate   Float
+  accuracyRate      Float
+  checkInRate       Float
+  communicationRate Float
+  locationRate      Float
+  economyRate       Float
   userId            String
   locationId        Int
   transactionId     String       @unique
   createdAt         DateTime     @default(now())
   updatedAt         DateTime?
-  user              Users        @relation(fields: [userId], references: [id])
   location          Locations    @relation(fields: [locationId], references: [id])
   transaction       Transactions @relation(fields: [transactionId], references: [id])
+  user              Users        @relation(fields: [userId], references: [id])
+}
+
+enum paymentStatus {
+  PENDING
+  SUCCESS
+  EXPIRED
+  FAILED
+  CANCELLED
 }
